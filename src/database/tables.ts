@@ -8,6 +8,13 @@ import {
   webhookEvents,
   uploads,
   userRoleEnum,
+  symbols,
+  priceSnapshots,
+  orderbookSnapshots,
+  fundingRates,
+  alertRules,
+  notifications,
+  marketCapCategoryEnum,
 } from "./schema";
 
 export {
@@ -20,4 +27,11 @@ export {
   webhookEvents,
   uploads,
   userRoleEnum,
+  symbols,
+  priceSnapshots,
+  orderbookSnapshots,
+  fundingRates,
+  alertRules,
+  notifications,
+  marketCapCategoryEnum,
 };

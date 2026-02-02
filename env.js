@@ -36,6 +36,13 @@ const env = createEnv({
     CREEM_API_KEY: z.string(),
     CREEM_ENVIRONMENT: z.enum(["test_mode", "live_mode"]).default("test_mode"),
     CREEM_WEBHOOK_SECRET: z.string(),
+
+    // Binance API
+    BINANCE_API_BASE_URL: z.string().url().default("https://api.binance.com"),
+    BINANCE_FUTURES_API_BASE_URL: z.string().url().default("https://fapi.binance.com"),
+
+    // Cron Jobs
+    CRON_SECRET: z.string().optional(),
   },
 
   // Client-side public environment variables
@@ -80,6 +87,13 @@ const env = createEnv({
     CREEM_API_KEY: process.env.CREEM_API_KEY,
     CREEM_ENVIRONMENT: process.env.CREEM_ENVIRONMENT,
     CREEM_WEBHOOK_SECRET: process.env.CREEM_WEBHOOK_SECRET,
+
+    // Binance API
+    BINANCE_API_BASE_URL: process.env.BINANCE_API_BASE_URL,
+    BINANCE_FUTURES_API_BASE_URL: process.env.BINANCE_FUTURES_API_BASE_URL,
+
+    // Cron Jobs
+    CRON_SECRET: process.env.CRON_SECRET,
   },
 });
 

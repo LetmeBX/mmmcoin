@@ -7,6 +7,9 @@ import {
   uuid,
   index,
   pgEnum,
+  jsonb,
+  doublePrecision,
+  bigint,
 } from "drizzle-orm/pg-core";
 
 // 定义用户角色枚举
@@ -172,6 +175,156 @@ export const uploads = pgTable(
     return {
       userIdx: index("uploads_userId_idx").on(table.userId),
       fileKeyIdx: index("uploads_fileKey_idx").on(table.fileKey),
+    };
+  },
+);
+
+// 定义市值分类枚举
+export const marketCapCategoryEnum = pgEnum("market_cap_category", [
+  "large", // 巨市值
+  "mid", // 大中市值
+  "small", // 小市值（土狗币）
+]);
+
+// Symbols table - 币种基础信息表
+export const symbols = pgTable(
+  "symbols",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    symbol: text("symbol").notNull().unique(), // 交易对符号，如 BTCUSDT
+    baseAsset: text("baseAsset").notNull(), // 基础资产，如 BTC
+    quoteAsset: text("quoteAsset").notNull(), // 计价资产，如 USDT
+    status: text("status").notNull().default("TRADING"), // 交易状态
+    marketCap: doublePrecision("marketCap"), // 市值（USD）
+    category: marketCapCategoryEnum("category"), // 市值分类
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+  },
+  (table) => {
+    return {
+      symbolIdx: index("symbols_symbol_idx").on(table.symbol),
+      categoryIdx: index("symbols_category_idx").on(table.category),
+    };
+  },
+);
+
+// Price snapshots table - 价格快照表（历史数据）
+export const priceSnapshots = pgTable(
+  "price_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    symbolId: uuid("symbolId")
+      .notNull()
+      .references(() => symbols.id, { onDelete: "cascade" }),
+    price: doublePrecision("price").notNull(), // 当前价格
+    volume24h: doublePrecision("volume24h").notNull(), // 24小时交易量
+    priceChange1h: doublePrecision("priceChange1h"), // 1小时涨跌幅（百分比）
+    priceChange4h: doublePrecision("priceChange4h"), // 4小时涨跌幅
+    priceChange12h: doublePrecision("priceChange12h"), // 12小时涨跌幅
+    priceChange24h: doublePrecision("priceChange24h"), // 24小时涨跌幅
+    priceChange7d: doublePrecision("priceChange7d"), // 7天涨跌幅
+    timestamp: timestamp("timestamp").notNull().defaultNow(),
+  },
+  (table) => {
+    return {
+      symbolIdIdx: index("price_snapshots_symbolId_idx").on(table.symbolId),
+      timestampIdx: index("price_snapshots_timestamp_idx").on(table.timestamp),
+      symbolTimestampIdx: index("price_snapshots_symbol_timestamp_idx").on(
+        table.symbolId,
+        table.timestamp,
+      ),
+    };
+  },
+);
+
+// Orderbook snapshots table - 订单簿深度快照
+export const orderbookSnapshots = pgTable(
+  "orderbook_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    symbolId: uuid("symbolId")
+      .notNull()
+      .references(() => symbols.id, { onDelete: "cascade" }),
+    bids: jsonb("bids").notNull(), // 买单深度数组 [[price, quantity], ...]
+    asks: jsonb("asks").notNull(), // 卖单深度数组 [[price, quantity], ...]
+    timestamp: timestamp("timestamp").notNull().defaultNow(),
+  },
+  (table) => {
+    return {
+      symbolIdIdx: index("orderbook_snapshots_symbolId_idx").on(table.symbolId),
+      timestampIdx: index("orderbook_snapshots_timestamp_idx").on(
+        table.timestamp,
+      ),
+    };
+  },
+);
+
+// Funding rates table - 资金费率历史数据
+export const fundingRates = pgTable(
+  "funding_rates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    symbolId: uuid("symbolId")
+      .notNull()
+      .references(() => symbols.id, { onDelete: "cascade" }),
+    fundingRate: doublePrecision("fundingRate").notNull(), // 资金费率
+    markPrice: doublePrecision("markPrice").notNull(), // 标记价格
+    nextFundingTime: timestamp("nextFundingTime"), // 下次资金费率时间
+    timestamp: timestamp("timestamp").notNull().defaultNow(),
+  },
+  (table) => {
+    return {
+      symbolIdIdx: index("funding_rates_symbolId_idx").on(table.symbolId),
+      timestampIdx: index("funding_rates_timestamp_idx").on(table.timestamp),
+      symbolTimestampIdx: index("funding_rates_symbol_timestamp_idx").on(
+        table.symbolId,
+        table.timestamp,
+      ),
+    };
+  },
+);
+
+// Alert rules table - 警报规则表
+export const alertRules = pgTable(
+  "alert_rules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(), // 规则名称
+    conditions: jsonb("conditions").notNull(), // 条件配置 JSON
+    enabled: boolean("enabled").notNull().default(true), // 是否启用
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+  },
+  (table) => {
+    return {
+      enabledIdx: index("alert_rules_enabled_idx").on(table.enabled),
+    };
+  },
+);
+
+// Notifications table - 站内通知表
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    alertRuleId: uuid("alertRuleId").references(() => alertRules.id, {
+      onDelete: "set null",
+    }), // 关联的警报规则
+    symbolId: uuid("symbolId").references(() => symbols.id, {
+      onDelete: "set null",
+    }), // 关联的币种
+    message: text("message").notNull(), // 通知消息
+    data: jsonb("data"), // 附加数据 JSON
+    read: boolean("read").notNull().default(false), // 是否已读
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (table) => {
+    return {
+      readIdx: index("notifications_read_idx").on(table.read),
+      createdAtIdx: index("notifications_createdAt_idx").on(table.createdAt),
+      alertRuleIdIdx: index("notifications_alertRuleId_idx").on(
+        table.alertRuleId,
+      ),
     };
   },
 );
