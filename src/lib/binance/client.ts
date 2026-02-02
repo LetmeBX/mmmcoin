@@ -21,6 +21,8 @@ interface RateLimitInfo {
 class BinanceClient {
   private baseUrl: string;
   private futuresBaseUrl: string;
+  private apiKey?: string;
+  private apiSecret?: string;
   private rateLimitMap: Map<string, RateLimitInfo> = new Map();
   private requestQueue: Array<() => Promise<any>> = [];
   private isProcessingQueue = false;
@@ -28,6 +30,8 @@ class BinanceClient {
   constructor() {
     this.baseUrl = env.BINANCE_API_BASE_URL;
     this.futuresBaseUrl = env.BINANCE_FUTURES_API_BASE_URL;
+    this.apiKey = env.BINANCE_API_KEY;
+    this.apiSecret = env.BINANCE_API_SECRET;
   }
 
   /**
@@ -59,13 +63,20 @@ class BinanceClient {
     // 检查限流
     await this.checkRateLimit(endpoint);
 
+    // 如果提供了 API key，添加到请求头（用于提高请求频率限制）
+    const requestHeaders: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...headers,
+    };
+
+    if (this.apiKey) {
+      requestHeaders["X-MBX-APIKEY"] = this.apiKey;
+    }
+
     try {
       const response = await fetch(url.toString(), {
         method,
-        headers: {
-          "Content-Type": "application/json",
-          ...headers,
-        },
+        headers: requestHeaders,
       });
 
       // 更新限流信息

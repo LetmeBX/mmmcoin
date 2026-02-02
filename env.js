@@ -13,33 +13,36 @@ const env = createEnv({
     DB_MAX_LIFETIME: z.coerce.number().default(14400),
     DB_CONNECT_TIMEOUT: z.coerce.number().default(30),
 
-    // Authentication credentials
+    // Authentication credentials (optional for crypto monitoring)
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
     LINKEDIN_CLIENT_ID: z.string().optional(),
     LINKEDIN_CLIENT_SECRET: z.string().optional(),
-    BETTER_AUTH_SECRET: z.string(),
+    BETTER_AUTH_SECRET: z.string().optional().default("crypto-monitor-secret-key-change-in-production"),
 
-    // API keys
-    RESEND_API_KEY: z.string(),
+    // API keys (optional for crypto monitoring)
+    RESEND_API_KEY: z.string().optional().default(""),
 
-    // Cloudflare R2 Storage
-    R2_ENDPOINT: z.string(),
-    R2_ACCESS_KEY_ID: z.string(),
-    R2_SECRET_ACCESS_KEY: z.string(),
-    R2_BUCKET_NAME: z.string(),
-    R2_PUBLIC_URL: z.string(),
+    // Cloudflare R2 Storage (optional for crypto monitoring)
+    R2_ENDPOINT: z.string().optional().default(""),
+    R2_ACCESS_KEY_ID: z.string().optional().default(""),
+    R2_SECRET_ACCESS_KEY: z.string().optional().default(""),
+    R2_BUCKET_NAME: z.string().optional().default(""),
+    R2_PUBLIC_URL: z.string().optional().default(""),
 
-    // Payments
-    CREEM_API_KEY: z.string(),
+    // Payments (optional for crypto monitoring)
+    CREEM_API_KEY: z.string().optional().default(""),
     CREEM_ENVIRONMENT: z.enum(["test_mode", "live_mode"]).default("test_mode"),
-    CREEM_WEBHOOK_SECRET: z.string(),
+    CREEM_WEBHOOK_SECRET: z.string().optional().default(""),
 
     // Binance API
     BINANCE_API_BASE_URL: z.string().url().default("https://api.binance.com"),
     BINANCE_FUTURES_API_BASE_URL: z.string().url().default("https://fapi.binance.com"),
+    // Binance API Key (可选，用于提高请求频率限制，公开市场数据接口不需要)
+    BINANCE_API_KEY: z.string().optional(),
+    BINANCE_API_SECRET: z.string().optional(),
 
     // Cron Jobs
     CRON_SECRET: z.string().optional(),
@@ -48,7 +51,7 @@ const env = createEnv({
   // Client-side public environment variables
   client: {
     // Application settings
-    NEXT_PUBLIC_APP_URL: z.string(),
+    NEXT_PUBLIC_APP_URL: z.string().default("http://localhost:3000"),
   },
 
   // Linking runtime environment variables
@@ -91,6 +94,8 @@ const env = createEnv({
     // Binance API
     BINANCE_API_BASE_URL: process.env.BINANCE_API_BASE_URL,
     BINANCE_FUTURES_API_BASE_URL: process.env.BINANCE_FUTURES_API_BASE_URL,
+    BINANCE_API_KEY: process.env.BINANCE_API_KEY,
+    BINANCE_API_SECRET: process.env.BINANCE_API_SECRET,
 
     // Cron Jobs
     CRON_SECRET: process.env.CRON_SECRET,
